@@ -1,12 +1,13 @@
 import express from "express";
 import { db } from "../db.js";
 import { ObjectId } from "mongodb";
+import { requireAuth } from "../middleware/auth.js";
 
 const router = express.Router();
 
 
 // GET systems for user
-router.get("/:userId", async (req, res) => {
+router.get("/:userId",requireAuth, async (req, res) => {
 
   const { userId } = req.params;
 
@@ -20,7 +21,7 @@ router.get("/:userId", async (req, res) => {
 
 
 // CREATE system
-router.post("/", async (req, res) => {
+router.post("/", requireAuth,async (req, res) => {
 
   const { userId, name, avatar } = req.body;
 

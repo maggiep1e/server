@@ -1,6 +1,7 @@
 import express from "express";
 import { db } from "../db.js";
 import { ObjectId } from "mongodb";
+import { requireAuth } from "../middleware/auth.js";
 
 const router = express.Router();
 
@@ -9,7 +10,7 @@ const router = express.Router();
 // ----------------------
 
 // SEARCH members
-router.get("/members/search", async (req, res) => {
+router.get("/members/search", requireAuth, async (req, res) => {
   try {
     const q = req.query.q;
 
@@ -26,7 +27,7 @@ router.get("/members/search", async (req, res) => {
 });
 
 // GET all members
-router.get("/", async (req, res) => {
+router.get("/", requireAuth,async (req, res) => {
 
   const { systemId } = req.query;
 
@@ -39,7 +40,7 @@ router.get("/", async (req, res) => {
 });
 
 // POST create member
-router.post("/", async (req, res) => {
+router.post("/",requireAuth, async (req, res) => {
   try {
     const {
       systemId,
@@ -81,7 +82,7 @@ router.post("/", async (req, res) => {
 // ----------------------
 
 // GET all folders
-router.get("/folders", async (req, res) => {
+router.get("/folders",requireAuth, async (req, res) => {
   try {
     const folders = await db.collection("folders").find().toArray();
     res.json(folders);
@@ -92,7 +93,7 @@ router.get("/folders", async (req, res) => {
 });
 
 // POST create folder
-router.post("/folders", async (req, res) => {
+router.post("/folders", requireAuth,async (req, res) => {
   try {
     const { name } = req.body;
     if (!name) return res.status(400).json({ error: "Folder name is required" });
@@ -109,7 +110,7 @@ router.post("/folders", async (req, res) => {
 });
 
 // DELETE folder
-router.delete("/folders/:folderId", async (req, res) => {
+router.delete("/folders/:folderId",requireAuth, async (req, res) => {
   try {
     const { folderId } = req.params;
     await db.collection("folders").deleteOne({ _id: new ObjectId(folderId) });
@@ -128,7 +129,7 @@ router.delete("/folders/:folderId", async (req, res) => {
 });
 
 // GET members in folder
-router.get("/folders/:folderId/members", async (req, res) => {
+router.get("/folders/:folderId/members",requireAuth, async (req, res) => {
   try {
     const { folderId } = req.params;
     const members = await db.collection("members").find({ folderId: new ObjectId(folderId) }).toArray();
@@ -140,7 +141,7 @@ router.get("/folders/:folderId/members", async (req, res) => {
 });
 
 // POST add member to folder
-router.post("/folders/:folderId/members", async (req, res) => {
+router.post("/folders/:folderId/members",requireAuth, async (req, res) => {
   try {
     const { folderId } = req.params;
     const { memberId } = req.body;
@@ -161,7 +162,7 @@ router.post("/folders/:folderId/members", async (req, res) => {
 });
 
 // DELETE remove member from folder
-router.delete("/folders/:folderId/members/:memberId", async (req, res) => {
+router.delete("/folders/:folderId/members/:memberId",requireAuth, async (req, res) => {
   try {
     const { folderId, memberId } = req.params;
 
