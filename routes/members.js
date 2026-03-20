@@ -2,12 +2,28 @@ import express from "express";
 import { db } from "../db.js";
 import { ObjectId } from "mongodb";
 import { requireAuth } from "../middleware/auth.js";
+import { getUser } from "./auth.js";
 
 const router = express.Router();
 
 // ----------------------
 // Members Routes
 // ----------------------
+
+router.get("/", async (req, res) => {
+
+  const user = await getUser(req);
+
+  if (!user) {
+    return res.status(401).json({ error: "Unauthorized" });
+  }
+
+  const members = await db.collection("members")
+    .find({ userId: user.id })
+    .toArray();
+
+  res.json(members);
+});
 
 // SEARCH members
 router.get("/members/search", requireAuth, async (req, res) => {
@@ -26,55 +42,26 @@ router.get("/members/search", requireAuth, async (req, res) => {
   }
 });
 
-// GET all members
-router.get("/", requireAuth,async (req, res) => {
 
-  const { systemId } = req.query;
-
-  const members = await db.collection("members")
-    .find({ systemId: new ObjectId(systemId) })
-    .toArray();
-
-  res.json(members);
-
-});
 
 // POST create member
-router.post("/",requireAuth, async (req, res) => {
-  try {
-    const {
-      systemId,
-      name,
-      displayName,
-      avatar,
-      color,
-      tags,
-      folderId
-    } = req.body;
+router.post("/", async (req, res) => {
 
-    if (!systemId || !name) {
-      return res.status(400).json({ error: "systemId and name are required" });
-    }
+  const user = await getUser(req);
 
-    const member = {
-      systemId: new ObjectId(systemId),
-      name: name.trim(),
-      displayName: displayName?.trim() || name,
-      avatar: avatar || "",
-      color: color || "#a855f7",
-      tags: Array.isArray(tags) ? tags : [],
-      folderId: folderId ? new ObjectId(folderId) : null,
-      createdAt: new Date()
-    };
-
-    const result = await db.collection("members").insertOne(member);
-    const createdMember = await db.collection("members").findOne({ _id: result.insertedId });
-    res.json(createdMember);
-
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: "Failed to create member" });
+  if (!user) {
+    return res.status(401).json({ error: "Unauthorized" });
   }
+
+  const member = {
+    ...req.body,
+    userId: user.id, // 🔥 FORCE this
+    createdAt: new Date()
+  };
+
+  const result = await db.collection("members").insertOne(member);
+
+  res.json({ ...member, _id: result.insertedId });
 });
 
 // ----------------------
@@ -177,6 +164,31 @@ router.delete("/folders/:folderId/members/:memberId",requireAuth, async (req, re
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Failed to remove member from folder" });
+  }
+});
+
+router.put("/members/:id", async (req, res) => {
+  try {
+
+    const user = await getUser(req);
+    if (!user) return res.status(401).json({ error: "Unauthorized" });
+
+    const { id } = req.params;
+
+    await db.collection("members").updateOne(
+      { _id: new ObjectId(id), userId: user.id },
+      { $set: req.body }
+    );
+
+    const updated = await db.collection("members").findOne({
+      _id: new ObjectId(id),
+    });
+
+    res.json(updated);
+
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Failed to update member" });
   }
 });
 

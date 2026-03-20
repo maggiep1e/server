@@ -7,16 +7,15 @@ const router = express.Router();
 
 
 // GET systems for user
-router.get("/:userId",requireAuth, async (req, res) => {
+router.get("/systems", async (req, res) => {
 
-  const { userId } = req.params;
+  const user = await getUser(req);
 
   const systems = await db.collection("systems")
-    .find({ userId: new ObjectId(userId) })
+    .find({ userId: user.id })
     .toArray();
 
   res.json(systems);
-
 });
 
 
